@@ -8,6 +8,9 @@ import dev.gigaherz.jsonthings.things.events.FlexEventHandler;
 import dev.gigaherz.jsonthings.things.events.FlexEventType;
 import dev.gigaherz.jsonthings.things.shapes.DynamicShape;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.util.ParticleUtils;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +19,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.FallingParticlesLeavesBlock;
 import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -24,27 +27,48 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 
-public class FlexLeavesBlock extends LeavesBlock implements IFlexBlock
+public class FlexLeavesBlock extends FallingParticlesLeavesBlock implements IFlexBlock
 {
-    public FlexLeavesBlock(Properties properties, BlockBuilder builder, AmbientLeavesBlockSoundPlayer ambientLeavesSound)
+
+    public FlexLeavesBlock(Properties properties, BlockBuilder builder, float particleChance, AmbientLeavesBlockSoundPlayer ambientLeavesSound, @Nullable ParticleOptions leafParticle)
     {
         this.stateProperties = builder.getProperties();
-        super(ambientLeavesSound, properties);
+        super(particleChance, ambientLeavesSound, properties);
+        this.leafParticle = leafParticle;
         initializeFlex(builder.getPropertyDefaultValues());
     }
+
+
+    //region LeavesBlock
+    @Override
+    protected void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random)
+    {
+        if (this.leafParticle != null)
+        {
+            // TODO: tinted particles
+            ParticleUtils.spawnParticleBelow(level, pos, random, this.leafParticle);
+        }
+    }
+    //endregion
 
     //region IFlexBlock
     @SuppressWarnings("rawtypes")
     private final Map<FlexEventType, FlexEventHandler> eventHandlers = Maps.newHashMap();
     private final List<Property<?>> stateProperties;
+    @Nullable
+    private final ParticleOptions leafParticle;
+    @Nullable
     private DynamicShape generalShape;
+    @Nullable
     private DynamicShape collisionShape;
+    @Nullable
     private DynamicShape raytraceShape;
+    @Nullable
     private DynamicShape renderShape;
 
     @SuppressWarnings({"rawtypes", "unchecked"})

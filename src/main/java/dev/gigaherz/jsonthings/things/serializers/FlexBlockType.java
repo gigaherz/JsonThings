@@ -7,11 +7,14 @@ import dev.gigaherz.jsonthings.things.blocks.*;
 import dev.gigaherz.jsonthings.things.parsers.ThingParseException;
 import dev.gigaherz.jsonthings.util.Utils;
 import dev.gigaherz.jsonthings.util.parse.JParse;
+import dev.gigaherz.jsonthings.util.parse.value.Any;
+import dev.gigaherz.jsonthings.util.parse.value.ObjValue;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.ColorRGBA;
 import net.minecraft.util.GsonHelper;
@@ -22,11 +25,16 @@ import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.FlowingFluid;
 import org.apache.commons.lang3.mutable.MutableFloat;
+import org.apache.commons.lang3.mutable.MutableInt;
 import org.apache.commons.lang3.mutable.MutableObject;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class FlexBlockType<T extends Block & IFlexBlock>
 {
@@ -55,13 +63,35 @@ public class FlexBlockType<T extends Block & IFlexBlock>
 
     public static final FlexBlockType<FlexSaplingBlock> SAPLING = register("sapling",
             data -> (props, builder) -> {
-                var featureId = Identifier.parse(GsonHelper.getAsString(data, "tree_feature"));
-                var featureKey = ResourceKey.create(Registries.FEATURE, featureId);
-                // TODO: "mega" tree, and flower of the TreeGrower?
-                var treeGrower = new TreeGrower(builder.getRegistryName().toString(), WeightedList.of(featureKey), WeightedList.of(), WeightedList.of(), featureKey);
+                var normalTrees = getTreeFeatures(JParse.begin(data),"tree_feature", false);
+                var megaTrees = getTreeFeatures(JParse.begin(data),"mega_tree_feature", true);
+                var flowerTrees = getTreeFeatures(JParse.begin(data),"flower_tree_feature", true);
+                var unwrapped = normalTrees.unwrap();
+                var treeGrower = new TreeGrower(builder.getRegistryName().toString(), normalTrees, megaTrees, flowerTrees, !unwrapped.isEmpty() ? unwrapped.getFirst().value() : null);
                 return new FlexSaplingBlock(props, builder, treeGrower);
             },
             DefaultTypeProperties.builder().defaultTicksRandomly(true).stockProperties(FlexSaplingBlock.STAGE));
+
+    public static WeightedList<ResourceKey<Feature>> getTreeFeatures(ObjValue objValue, String keyName, boolean optional)
+    {
+        var trees = WeightedList.<ResourceKey<Feature>>builder();
+        Consumer<Any> anyConsumer = tree -> tree
+                .ifString(str -> str.map(Identifier::parse).map(featureId -> ResourceKey.create(Registries.FEATURE, featureId)).handle(trees::add))
+                .ifArray(array -> array.forEach((index, any) -> any
+                        .ifString(str -> str.map(Identifier::parse).map(featureId -> ResourceKey.create(Registries.FEATURE, featureId)).handle(trees::add))
+                        .ifObj(obj -> {
+                            var featureId = ResourceKey.create(Registries.FEATURE, Identifier.parse(GsonHelper.getAsString(obj.getAsJsonObject(), "id")));
+                            trees.add(featureId, GsonHelper.getAsInt(obj.getAsJsonObject(), "weight"));
+                        })
+                        .typeError()
+                ))
+                .typeError();
+        if (optional)
+            objValue.ifKey(keyName, anyConsumer);
+        else
+            objValue.key(keyName, anyConsumer);
+        return trees.build();
+    }
 
     public static final FlexBlockType<FlexDirectionalBlock> DIRECTIONAL = register("directional",
             _ -> FlexDirectionalBlock::new,
@@ -103,10 +133,31 @@ public class FlexBlockType<T extends Block & IFlexBlock>
     }, DefaultTypeProperties.builder().stockProperties(FenceGateBlock.FACING, FenceGateBlock.OPEN, FenceGateBlock.POWERED, FenceGateBlock.IN_WALL));
 
     public static final FlexBlockType<FlexLeavesBlock> LEAVES = register("leaves", data -> {
-        // TODO: leaf particles
-        // TODO: ambient sound
-        return (props, builder) -> new FlexLeavesBlock(props, builder, AmbientLeavesBlockSoundPlayer.noAmbientSound());
+        var leafChance = new MutableFloat(0);
+        var soundPlayer = new MutableObject<Supplier<AmbientLeavesBlockSoundPlayer>>(AmbientLeavesBlockSoundPlayer::noAmbientSound);
+        JParse.begin(data)
+                .ifKey("leaf_chance", any -> any.floatValue().handle(leafChance::setValue))
+                .ifKey("ambient_sound", obj -> soundPlayer.setValue(() -> parseSoundPlayer(obj)));
+        return (props, builder) -> new FlexLeavesBlock(props, builder, leafChance.floatValue(), soundPlayer.get().get(), null /* TODO: the actual leaf particles! */);
     }, DefaultTypeProperties.builder().defaultSeeThrough(true).stockProperties(LeavesBlock.DISTANCE, LeavesBlock.PERSISTENT, LeavesBlock.WATERLOGGED));
+
+    private static AmbientLeavesBlockSoundPlayer parseSoundPlayer(Any obj)
+    {
+        var ambientSound = new MutableObject<Identifier>();
+        var chance = new MutableInt(300);
+        var satisfyingBlocks = new MutableObject<@Nullable Identifier>();
+        var nearbySatisfyingBlocksRequired = new MutableInt(1);
+        var nearbySameLeavesRequired = new MutableInt(3);
+        obj.obj()
+                .key("sound", any -> any.string().map(Identifier::parse).handle(ambientSound::setValue))
+                .ifKey("chance", any -> any.intValue().min(1).handle(chance::setValue))
+                .ifKey("satisfying_blocks", any -> any.string().map(Identifier::parse).handle(satisfyingBlocks::setValue))
+                .ifKey("nearby_satisfying_blocks_required", any -> any.intValue().min(0).handle(nearbySatisfyingBlocksRequired::setValue))
+                .ifKey("nearby_same_leaves_required", any -> any.intValue().min(0).handle(nearbySameLeavesRequired::setValue));
+        return new AmbientLeavesBlockSoundPlayer(Optional.of(ambientSound.get())
+                .flatMap(BuiltInRegistries.SOUND_EVENT::get), chance.intValue(), Optional.ofNullable(satisfyingBlocks.get())
+                .map(id -> TagKey.create(Registries.BLOCK, id)), nearbySatisfyingBlocksRequired.intValue(), nearbySameLeavesRequired.intValue());
+    }
 
     public static final FlexBlockType<FlexDoorBlock> DOOR = register("door", data -> {
         var blockSetType = new MutableObject<Identifier>();

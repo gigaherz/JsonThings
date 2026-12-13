@@ -240,8 +240,7 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
         if (components != null)
         {
             var parsedComponents = parseDataComponents(components);
-            //noinspection rawtypes
-            for(DataComponentType key : parsedComponents.keySet())
+            for(@SuppressWarnings("rawtypes") DataComponentType key : parsedComponents.keySet())
             {
                 var value = parsedComponents.getPatch(key);
                 if (value != null)

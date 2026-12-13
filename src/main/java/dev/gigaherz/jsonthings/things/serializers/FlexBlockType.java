@@ -18,6 +18,7 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -102,10 +103,9 @@ public class FlexBlockType<T extends Block & IFlexBlock>
     }, DefaultTypeProperties.builder().stockProperties(FenceGateBlock.FACING, FenceGateBlock.OPEN, FenceGateBlock.POWERED, FenceGateBlock.IN_WALL));
 
     public static final FlexBlockType<FlexLeavesBlock> LEAVES = register("leaves", data -> {
-        var leafChance = new MutableFloat(0);
-        JParse.begin(data)
-                .ifKey("leaf_chance", any -> any.floatValue().handle(leafChance::setValue));
-        return (props, builder) -> new FlexLeavesBlock(props, builder, leafChance.floatValue());
+        // TODO: leaf particles
+        // TODO: ambient sound
+        return (props, builder) -> new FlexLeavesBlock(props, builder, AmbientLeavesBlockSoundPlayer.noAmbientSound());
     }, DefaultTypeProperties.builder().defaultSeeThrough(true).stockProperties(LeavesBlock.DISTANCE, LeavesBlock.PERSISTENT, LeavesBlock.WATERLOGGED));
 
     public static final FlexBlockType<FlexDoorBlock> DOOR = register("door", data -> {

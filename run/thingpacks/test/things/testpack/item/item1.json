@@ -8,11 +8,6 @@
       }
     }
   ],
-  "type": "axe",
-  "tier": "iron",
-  "damage": 1,
-  "speed": 1,
-  "max_damage": 1536,
 
   "food": "testpack:chewing_gum",
 

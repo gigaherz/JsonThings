@@ -123,6 +123,7 @@ public class ThingResourceManager
      */
     public synchronized void addResourceReloadListener(PreparableReloadListener listener)
     {
+        //noinspection deprecation
         resourceManager.registerReloadListener(listener);
     }
 

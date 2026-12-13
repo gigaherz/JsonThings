@@ -286,13 +286,13 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
                 var registry = pair.getFirst();
                 var holdergetter = pair.getSecond();
 
-                return Optional.of(new HolderGetter(registry, new HolderGetter<T>()
+                return Optional.of(new HolderGetter<>()
                 {
                     @Override
                     public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey)
                     {
                         return registry.getOptional(resourceKey)
-                                .map(obj -> (Holder.Reference<T>)registry.wrapAsHolder(obj))
+                                .map(obj -> (Holder.Reference<T>) registry.wrapAsHolder(obj))
                                 .or(() -> {
                                     var holder1 = DeferredHolder.create(resourceKey);
                                     validationPending.add(holder1);
@@ -305,7 +305,7 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
                     {
                         return holdergetter.get(tagKey);
                     }
-                }, registry.registryLifecycle()));
+                });
             }
         };
     }

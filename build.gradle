@@ -2,10 +2,10 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'idea'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.147'
 }
 
-neoForge.version = "26.2.0.7-beta"
+neoForge.version = "26.3.0.37-beta"
 version = "0.19.0"
 group= "dev.gigaherz.jsonthings"
 base.archivesName = "JsonThings-${neoForge.minecraftVersion}"
@@ -66,7 +66,7 @@ dependencies {
     //compileOnly 'curse.maven:rhino-416294:4805923'
     compileOnly 'dev.gigaherz.rhinolib:rhino-lib:1.0.1'
     runtimeOnly 'dev.gigaherz.rhinolib:rhino-lib:1.0.1'
-    jarJar(group:'dev.gigaherz.rhinolib', name:'rhino-lib', version:'[1.0-SNAPSHOT,)')  {
+    jarJar("dev.gigaherz.rhinolib:rhino-lib:[1.0-SNAPSHOT,)")  {
 
     }
 

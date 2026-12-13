@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.ColorRGBA;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -54,9 +55,9 @@ public class FlexBlockType<T extends Block & IFlexBlock>
     public static final FlexBlockType<FlexSaplingBlock> SAPLING = register("sapling",
             data -> (props, builder) -> {
                 var featureId = Identifier.parse(GsonHelper.getAsString(data, "tree_feature"));
-                var featureKey = ResourceKey.create(Registries.CONFIGURED_FEATURE, featureId);
+                var featureKey = ResourceKey.create(Registries.FEATURE, featureId);
                 // TODO: "mega" tree, and flower of the TreeGrower?
-                var treeGrower = new TreeGrower(builder.getRegistryName().toString(), Optional.empty(), Optional.of(featureKey), Optional.empty());
+                var treeGrower = new TreeGrower(builder.getRegistryName().toString(), WeightedList.of(featureKey), WeightedList.of(), WeightedList.of(), featureKey);
                 return new FlexSaplingBlock(props, builder, treeGrower);
             },
             DefaultTypeProperties.builder().defaultTicksRandomly(true).stockProperties(FlexSaplingBlock.STAGE));

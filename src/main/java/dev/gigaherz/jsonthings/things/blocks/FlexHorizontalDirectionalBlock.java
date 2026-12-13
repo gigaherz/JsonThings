@@ -39,12 +39,6 @@ public class FlexHorizontalDirectionalBlock extends IntermediateHorizontalDirect
         initializeFlex(builder.getPropertyDefaultValues());
     }
 
-    @Override
-    public MapCodec<? extends HorizontalDirectionalBlock> codec()
-    {
-        throw new RuntimeException("Not implemented");
-    }
-
     //region IFlexBlock
     @SuppressWarnings("rawtypes")
     private final Map<FlexEventType, FlexEventHandler> eventHandlers = Maps.newHashMap();

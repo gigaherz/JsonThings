@@ -101,12 +101,13 @@ public class BlockParser extends ThingParser<IFlexBlock, BlockBuilder>
     {
         return switch (s)
                 {
-                    case "block" -> PushReaction.BLOCK;
-                    case "destroy" -> PushReaction.DESTROY;
-                    case "ignore" -> PushReaction.IGNORE;
-                    case "push_only" -> PushReaction.PUSH_ONLY;
-                    case "normal" -> PushReaction.NORMAL;
-                    default -> throw new ThingParseException("'push_reaction' must be one of: \"block\", \"destroy\", \"ignore\", \"push_only\", \"normal\".");
+
+                    case "push_pull" -> PushReaction.PUSH_PULL;
+                    case "push" -> PushReaction.PUSH;
+                    case "popped" -> PushReaction.POPPED;
+                    case "immoveable" -> PushReaction.IMMOVEABLE;
+                    case "ignore_entity" -> PushReaction.IGNORE_ENTITY;
+                    default -> throw new ThingParseException("'push_reaction' must be one of: \"push_pull\", \"push\", \"popped\", \"immoveable\", \"ignore_entity\".");
                 };
     }
 

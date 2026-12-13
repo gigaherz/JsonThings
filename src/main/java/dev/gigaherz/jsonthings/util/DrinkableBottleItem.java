@@ -3,6 +3,7 @@ package dev.gigaherz.jsonthings.util;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,13 +42,12 @@ public class DrinkableBottleItem extends Item
         }
         else
         {
-            if (p_41350_ instanceof Player && !((Player) p_41350_).getAbilities().instabuild)
+            if (p_41350_ instanceof Player player && !player.getAbilities().instabuild)
             {
                 ItemStack itemstack = new ItemStack(returnOnDrink.get());
-                Player player = (Player) p_41350_;
                 if (!player.getInventory().add(itemstack))
                 {
-                    player.drop(itemstack, false);
+                    player.drop(itemstack, false, Prediction.PREDICTED);
                 }
             }
 

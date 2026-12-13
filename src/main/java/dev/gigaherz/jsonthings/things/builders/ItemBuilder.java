@@ -240,15 +240,15 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
         if (components != null)
         {
             var parsedComponents = parseDataComponents(components);
-            var props = properties;
-            for(var entry : parsedComponents.entrySet())
+            //noinspection rawtypes
+            for(DataComponentType key : parsedComponents.keySet())
             {
-                @SuppressWarnings("rawtypes")
-                DataComponentType key = entry.getKey();
-                entry.getValue().ifPresent(value -> {
+                var value = parsedComponents.getPatch(key);
+                if (value != null)
+                {
                     //noinspection unchecked
-                    props.component(key, value);
-                });
+                    properties.component(key, value);
+                }
             }
         }
 
@@ -275,7 +275,7 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
 
             @SuppressWarnings({"unchecked", "rawtypes"})
             @Override
-            public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey)
+            public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey)
             {
                 var pair = registriesMap.computeIfAbsent(registryKey, key -> {
                     var registry = BuiltInRegistries.REGISTRY.getValueOrThrow((ResourceKey) registryKey);
@@ -286,7 +286,7 @@ public class ItemBuilder extends BaseBuilder<Item, ItemBuilder> implements ItemV
                 var registry = pair.getFirst();
                 var holdergetter = pair.getSecond();
 
-                return Optional.of(new RegistryOps.RegistryInfo(registry, new HolderGetter<T>()
+                return Optional.of(new HolderGetter(registry, new HolderGetter<T>()
                 {
                     @Override
                     public Optional<Holder.Reference<T>> get(ResourceKey<T> resourceKey)
